@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
+import {
+  Banknote, Bike, BookUser, CalendarClock, ChartColumn, ChefHat, ClipboardList, Clock3, Coffee, GraduationCap,
+  Package, ReceiptText, Settings as SettingsIcon, ShoppingCart, Tag, Trash2, Users, Wrench, type LucideIcon,
+} from 'lucide-react'
 import { getSetting } from './db/settings'
 import LockScreen from './LockScreen'
 import { useSync } from './sync/useSync'
@@ -55,6 +59,12 @@ export default function App() {
   // Listed in sidebar order; a group with no visible tabs is not shown.
   const tabs: { id: Tab; label: string; group: string }[] = []
   const add = (ok: boolean, group: string, id: Tab, label: string) => { if (ok) tabs.push({ id, label, group }) }
+  const icons: Record<Tab, LucideIcon> = {
+    order: ShoppingCart, orders: ReceiptText, tabs: ClipboardList, preorders: CalendarClock, customers: Users,
+    queue: ChefHat, waste: Trash2, shift: Banknote, clock: Clock3, training: GraduationCap,
+    reports: ChartColumn, accounts: BookUser, channels: Bike, promos: Tag, menu: Coffee, inventory: Package,
+    setup: Wrench, settings: SettingsIcon,
+  }
   const r = user.role
   add(can(r, 'sell'), 'Sell', 'order', 'Order')
   add(can(r, 'sell'), 'Sell', 'orders', 'Orders')
@@ -106,11 +116,14 @@ export default function App() {
         {groups.map((g) => (
           <section key={g} aria-label={g}>
             <h3>{g}</h3>
-            {tabs.filter((t) => t.group === g).map((t) => (
-              <button key={t.id} aria-current={t.id === current ? 'page' : undefined} onClick={() => setTab(t.id)}>
-                {t.label}
-              </button>
-            ))}
+            {tabs.filter((t) => t.group === g).map((t) => {
+              const Icon = icons[t.id]
+              return (
+                <button key={t.id} aria-current={t.id === current ? 'page' : undefined} onClick={() => setTab(t.id)}>
+                  <Icon size={18} aria-hidden="true" />{t.label}
+                </button>
+              )
+            })}
           </section>
         ))}
       </nav>
