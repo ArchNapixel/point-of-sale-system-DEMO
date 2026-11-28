@@ -3,6 +3,7 @@ import { useAuth } from '../auth'
 import { db } from '../db/db'
 import { getSetting } from '../db/settings'
 import { logPrint } from '../db/orders'
+import { markPrinted, queuePrint } from '../db/print'
 import { NO_LIMITS, needsApproval } from '../lib/approval'
 import { useState } from 'react'
 import ApprovalPrompt from './ApprovalPrompt'
@@ -40,6 +41,20 @@ export default function Receipt({ orderId, onClose }: { orderId: string; onClose
   if (!data || !user) return null
   const { order: o, payments, cashier, prints, store, voided, gift } = data
   const f = invoiceFigures(o)
+  // The browser cannot tell whether paper came out, so a print is a queued job until someone confirms it. A reprint is logged
+  // (and approved) before printing, as before; an original print is logged only once it really printed, so a jam is retried as the original.
+  const printIt = (approvalId?: string) =>
+    run(async () => {
+      const reprint = prints > 0
+      if (reprint) await logPrint(o.id, user.id, approvalId)
+      await queuePrint(o.id, `${o.invoiceNo}${o.name ? ` ${o.name}` : ''}`)
+      window.print()
+      if (!window.confirm('Did the invoice print? OK = yes. Cancel = no: it stays in the print queue on the Orders tab to try again.')) {
+        throw new Error('Not printed. It is in the print queue on the Orders tab; the sale is saved.')
+      }
+      if (!reprint) await logPrint(o.id, user.id)
+      await markPrinted(o.id)
+    })
   const otherLabel = o.promo ? `Promo: ${o.promo.name}` : o.employee ? `Staff discount (${o.employee.name})` : ''
   const d = o.discount
   const change = payments.reduce((s, p) => s + p.tendered - p.amount, 0)
@@ -108,12 +123,12 @@ export default function Receipt({ orderId, onClose }: { orderId: string; onClose
           orderRef={o.id}
           title="Reprinting an invoice needs a supervisor PIN."
           onCancel={() => setAsking(false)}
-          onApproved={(a) => { setAsking(false); run(async () => { await logPrint(o.id, user.id, a.id); window.print() }) }}
+          onApproved={(a) => { setAsking(false); printIt(a.id) }}
         />
       )}
       <div className="row">
         <button onClick={onClose}>Close</button>
-        <button className="primary" onClick={() => (prints > 0 && needsApproval(user.role, 'reprint', 0, NO_LIMITS) ? setAsking(true) : run(async () => { await logPrint(o.id, user.id); window.print() }))}>
+        <button className="primary" onClick={() => (prints > 0 && needsApproval(user.role, 'reprint', 0, NO_LIMITS) ? setAsking(true) : printIt())}>
           {prints > 0 ? 'Reprint' : 'Print'}
         </button>
       </div>

@@ -414,6 +414,10 @@ export type CashCount = {
 // Outbox: records waiting to sync. Server ignores duplicate ids/idempotency keys.
 // synced: 0 = pending, 1 = synced (booleans aren't indexable in IndexedDB)
 export type OutboxItem = { id: string; table: string; recordId: string; at: string; synced: number }
+// What was last sent to the server for each record (table|key -> a hash of the row). A row whose hash changed is sent again.
+export type SyncState = { key: string; hash: string; at: string }
+// A print that may not have come out (paper ran out): kept until someone confirms it printed. The sale is never lost.
+export type PrintJob = { id: string; kind: 'invoice'; ref: string; label: string; status: 'queued' | 'printed'; attempts: number; at: string; lastAt: string }
 
 export const db = new Dexie('demo-pos') as Dexie & {
   branches: EntityTable<Branch, 'id'>
@@ -458,6 +462,8 @@ export const db = new Dexie('demo-pos') as Dexie & {
   accounts: EntityTable<Account, 'id'>
   accountTx: EntityTable<AccountTx, 'id'>
   practiceSales: EntityTable<PracticeSale, 'id'>
+  syncState: EntityTable<SyncState, 'key'>
+  printJobs: EntityTable<PrintJob, 'id'>
   channelPrices: Table<ChannelPrice, [string, string]>
   channelPayouts: EntityTable<ChannelPayout, 'id'>
   channelChecks: Table<ChannelCheck, [string, string]>
@@ -579,4 +585,8 @@ db.version(26).stores({
   accounts: 'id, name',
   accountTx: 'id, accountId, orderId, businessDate',
   practiceSales: 'id, userId, at',
+})
+db.version(27).stores({
+  syncState: 'key',
+  printJobs: 'id, ref, status',
 })

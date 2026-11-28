@@ -11,7 +11,8 @@
     "test": "vitest run",
     "api:migrate": "node --env-file=.env.local api/migrate.ts",
     "api:dev": "node --env-file=.env.local api/server.ts",
-    "api:check": "tsc -p api"
+    "api:check": "tsc -p api",
+    "test:e2e": "node --env-file=.env.local node_modules/vitest/vitest.mjs run src/sync.e2e.test.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",

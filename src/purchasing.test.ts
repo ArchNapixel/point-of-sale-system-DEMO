@@ -116,6 +116,7 @@ describe('receiving', () => {
   })
   it('the supplier arrived at 6 AM and it was counted later: the arrival time is kept, and it cannot be in the future', async () => {
     const six = new Date()
+    six.setDate(six.getDate() - 1) // yesterday: 6 AM today is still ahead when tests run before dawn
     six.setHours(6, 0, 0, 0)
     const r = await receiveDelivery({ supplierId: supplier, branchId: branch, arrivedAt: six.toISOString(), lines: [{ ingredientId: milk, qty: 1, unit: 'L', cost: 9000 }], userId: sup, idempotencyKey: k() })
     expect(r.arrivedAt).toBe(six.toISOString())

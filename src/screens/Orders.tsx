@@ -9,6 +9,7 @@ import { formatPeso } from '../lib/money'
 import { matchesOrder } from '../lib/invoice'
 import { Err, useAction } from '../ui'
 import Receipt from './Receipt'
+import { queuedPrints } from '../db/print'
 import RefundPanel from './RefundPanel'
 
 // ponytail: search scans every order in this browser's database in memory (fine for a café's volume; add an index if it gets slow).
@@ -18,6 +19,7 @@ export default function Orders() {
   const { error, run } = useAction()
   const [q, setQ] = useState('')
   const [viewing, setViewing] = useState('')
+  const prints = useLiveQuery(queuedPrints, [])
   const [acting, setActing] = useState<{ id: string; mode: 'void' | 'refund' } | null>(null)
   const orders = useLiveQuery(async () => {
     const list = (await db.orders.orderBy('paidAt').reverse().toArray()).filter((o) => matchesOrder(o, q)).slice(0, 50)
@@ -39,6 +41,12 @@ export default function Orders() {
       <h2>Orders</h2>
       <input aria-label="Search sales" placeholder="Search invoice no., order #, name, table, date" value={q} onChange={(e) => setQ(e.target.value)} />
       <Err msg={error} />
+      {prints && prints.length > 0 && (
+        <div className="card" role="status">
+          <strong>Print queue: {prints.length} invoice(s) not confirmed printed</strong>
+          {prints.map((j) => <div key={j.id} className="row between"><span>{j.label} <small>{j.attempts} attempt(s)</small></span><button onClick={() => setViewing(j.ref)}>Open and print</button></div>)}
+        </div>
+      )}
       {viewing && <Receipt orderId={viewing} onClose={() => setViewing('')} />}
       {orders.length === 0 && <p className="empty">{q ? 'No sales match.' : 'No paid orders yet.'}</p>}
       <ul className="lines">

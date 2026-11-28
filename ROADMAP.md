@@ -141,8 +141,8 @@ Because there is no seed data, you need screens to enter it.
 - [x] Data-privacy delete/anonymize
 
 ### 4D — Offline and sync
-- [ ] Outbox sync to the Hono API + Neon, idempotent, no duplicates
-- [ ] Per-terminal series across sync, late-sync flagging, print queue with retry
+- [x] Outbox sync to the Hono API + Neon, idempotent, no duplicates
+- [x] Per-terminal series across sync, late-sync flagging, print queue with retry
 
 ### 4E — Misc
 - [x] Training mode, service charge, tips report, charge accounts

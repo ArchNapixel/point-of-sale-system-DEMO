@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { getSetting } from './db/settings'
 import LockScreen from './LockScreen'
+import { useSync } from './sync/useSync'
 import Clock from './screens/Clock'
 import Inventory from './screens/Inventory'
 import Waste from './screens/Waste'
@@ -34,6 +35,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('shift')
   const lockMinutes = useLiveQuery(() => getSetting('autoLockMinutes'), [])
   const negative = useLiveQuery(() => negativeStock(), [])
+  const sync = useSync(!!user)
 
   // Auto-lock: any touch or key restarts the timer. When it runs out the screen asks for a PIN; the cart is kept.
   useEffect(() => {
@@ -75,6 +77,12 @@ export default function App() {
           <strong className="brand">DEMO POS</strong>
           {negative && negative.length > 0 && can(user.role, 'editStock') && (
             <button className="warn" onClick={() => setTab('inventory')}>⚠ {negative.length} ingredient(s) below zero</button>
+          )}
+          {sync.state !== 'off' && (
+            <small className="sync" role="status" title={sync.message ?? ''}>
+              {sync.state === 'ok' ? `Synced ${sync.at ? new Date(sync.at).toLocaleTimeString('en-PH', { timeStyle: 'short' }) : ''}` : sync.state === 'offline' ? 'Offline: saved on this tablet' : 'Sync problem: will retry'}
+              {!!sync.conflicts && ` · ${sync.conflicts} invoice number clash(es)`}
+            </small>
           )}
           <div className="user">
             <span className="who">
