@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { deviceId, lastSyncAt, pendingChanges, setSyncConfig, syncConfig, syncNow } from '../sync/sync'
+import { deviceId, lastSyncAt, pendingChanges, syncConfig, syncNow } from '../sync/sync'
 import { getSetting, setSetting, type SettingKey } from '../db/settings'
 
 // Money settings are stored in centavos but edited in pesos.
@@ -114,14 +114,11 @@ export default function Settings() {
   )
 }
 
-/** Where this tablet sends its records (the Hono API in front of Neon). Kept on this device only, never synced. */
+/** Sync status. The address and key are built into the app; sync runs on its own every 30 seconds. */
 export function SyncSettings() {
-  const [url, setUrl] = useState(() => syncConfig().url)
-  const [key, setKey] = useState(() => syncConfig().key)
   const [msg, setMsg] = useState('')
   const pending = useLiveQuery(async () => (await pendingChanges()).length, [msg])
   const save = async () => {
-    setSyncConfig(url, key)
     try {
       let r = await syncNow()
       let sent = r.sent
@@ -134,11 +131,9 @@ export function SyncSettings() {
   return (
     <div className="card settings">
       <h3>Sync to the server</h3>
-      <small>Sales are always saved on this tablet first. When this is set, changes are sent every 30 seconds and when the connection returns.</small>
-      <label>API address<input value={url} placeholder="http://localhost:8787" onChange={(e) => setUrl(e.target.value)} /></label>
-      <label>Sync key<input type="password" value={key} autoComplete="off" onChange={(e) => setKey(e.target.value)} /></label>
-      <small>Device {deviceId().slice(0, 8)} · {pending === undefined ? '…' : `${pending} change(s) waiting`} · last sync {lastSyncAt() ? new Date(lastSyncAt()!).toLocaleString('en-PH') : 'never'}</small>
-      <button onClick={save} disabled={!url.trim() || !key.trim()}>Save and sync now</button>
+      <small>Sales are always saved on this tablet first. Changes are sent automatically every 30 seconds and when the connection returns.</small>
+      <small>Server {syncConfig().url || 'not set in this build'} · Device {deviceId().slice(0, 8)} · {pending === undefined ? '…' : `${pending} change(s) waiting`} · last sync {lastSyncAt() ? new Date(lastSyncAt()!).toLocaleString('en-PH') : 'never'}</small>
+      <button onClick={save}>Sync now</button>
       {msg && <p role="status">{msg}</p>}
     </div>
   )

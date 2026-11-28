@@ -14,9 +14,11 @@ export const SYNC_TABLES = [
 ] as const
 
 const CONFIG = { url: 'pos-sync-url', key: 'pos-sync-key', device: 'pos-device-id', last: 'pos-sync-last' }
+// Address and key are built into the app (vite.config.ts), so tablets sync with no setup. A value saved on the device (tests) wins.
+// ponytail: one shared key, readable by anyone who opens the site; swap for per-device tokens issued at staff sign-in before real use.
 export const syncConfig = () => ({
-  url: (localStorage.getItem(CONFIG.url) ?? '').replace(/\/+$/, ''),
-  key: localStorage.getItem(CONFIG.key) ?? '',
+  url: (localStorage.getItem(CONFIG.url) ?? import.meta.env.VITE_SYNC_URL ?? '').replace(/\/+$/, ''),
+  key: localStorage.getItem(CONFIG.key) ?? import.meta.env.VITE_SYNC_KEY ?? '',
 })
 export function setSyncConfig(url: string, key: string) {
   localStorage.setItem(CONFIG.url, url.trim())
