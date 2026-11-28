@@ -147,7 +147,14 @@ Because there is no seed data, you need screens to enter it.
 ### 4E — Misc
 - [x] Training mode, service charge, tips report, charge accounts
 
-**Demo moments:** cake split three ways · offline sale syncs with no duplicate
+### 4F — Pull sync (shared data down to tablets)
+- [ ] `GET /sync/changes?since=` returns records received after a cursor; tablets pull on the same timer as push and store a pull cursor
+- [ ] Pull only shared data: branches, users, settings, categories, items, variants, modifier groups/modifiers, promos, channels/channel prices, ingredients, recipes, customers, accounts. Sales, payments, shifts, stock moves and audit stay device-made (push only)
+- [ ] Last-write-wins by `device_at`; a pulled record never overwrites a newer local edit that is still in the outbox
+- [ ] Records from this device are skipped on pull (no echo); pulled rows are not queued back to the outbox
+- [ ] Test: menu item made on tablet A appears on tablet B; an older pulled price does not overwrite a newer local one
+
+**Demo moments:** cake split three ways · offline sale syncs with no duplicate · price changed on one tablet shows on the other branch
 
 ## Out of scope
 Payroll, real BIR registration/accreditation, foreign currency, live delivery-app integrations (orders are keyed in by staff).
