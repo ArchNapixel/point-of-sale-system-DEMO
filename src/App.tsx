@@ -52,22 +52,29 @@ export default function App() {
   if (locked) return <LockScreen />
 
   // Screens a role can't use are not shown at all. Add new screens here as they ship.
-  const tabs: { id: Tab; label: string }[] = []
-  if (can(user.role, 'openShift') || can(user.role, 'openDay')) tabs.push({ id: 'shift', label: 'Shift' })
-  if (can(user.role, 'sell')) tabs.push({ id: 'order', label: 'Order' })
-  if (can(user.role, 'sell')) tabs.push({ id: 'tabs', label: 'Tabs' })
-  if (can(user.role, 'sell')) tabs.push({ id: 'preorders', label: 'Pre-orders' })
-  if (can(user.role, 'sell')) tabs.push({ id: 'customers', label: 'Customers' })
-  if (can(user.role, 'trainingOnly') || can(user.role, 'approve')) tabs.push({ id: 'training', label: 'Training' })
-  if (can(user.role, 'sell')) tabs.push({ id: 'orders', label: 'Orders' })
-  if (can(user.role, 'viewQueue')) tabs.push({ id: 'queue', label: 'Queue' })
-  if (can(user.role, 'editPrices') || can(user.role, 'markSoldOut')) tabs.push({ id: 'menu', label: 'Menu' })
-  if (can(user.role, 'editStock')) tabs.push({ id: 'inventory', label: 'Inventory' })
-  if (can(user.role, 'viewQueue') || can(user.role, 'editStock')) tabs.push({ id: 'waste', label: 'Waste' })
-  tabs.push({ id: 'clock', label: 'Clock' })
-  if (can(user.role, 'viewReports')) tabs.push({ id: 'reports', label: 'Reports' }, { id: 'channels', label: 'Delivery apps' }, { id: 'accounts', label: 'Accounts' })
-  if (can(user.role, 'editPrices')) tabs.push({ id: 'promos', label: 'Promos' })
-  if (can(user.role, 'manageSetup')) tabs.push({ id: 'setup', label: 'Setup' }, { id: 'settings', label: 'Settings' })
+  // Listed in sidebar order; a group with no visible tabs is not shown.
+  const tabs: { id: Tab; label: string; group: string }[] = []
+  const add = (ok: boolean, group: string, id: Tab, label: string) => { if (ok) tabs.push({ id, label, group }) }
+  const r = user.role
+  add(can(r, 'sell'), 'Sell', 'order', 'Order')
+  add(can(r, 'sell'), 'Sell', 'orders', 'Orders')
+  add(can(r, 'sell'), 'Sell', 'tabs', 'Tabs')
+  add(can(r, 'sell'), 'Sell', 'preorders', 'Pre-orders')
+  add(can(r, 'sell'), 'Sell', 'customers', 'Customers')
+  add(can(r, 'viewQueue'), 'Kitchen', 'queue', 'Queue')
+  add(can(r, 'viewQueue') || can(r, 'editStock'), 'Kitchen', 'waste', 'Waste')
+  add(can(r, 'openShift') || can(r, 'openDay'), 'Shift', 'shift', 'Shift')
+  add(true, 'Shift', 'clock', 'Clock')
+  add(can(r, 'trainingOnly') || can(r, 'approve'), 'Shift', 'training', 'Training')
+  add(can(r, 'viewReports'), 'Back office', 'reports', 'Reports')
+  add(can(r, 'viewReports'), 'Back office', 'accounts', 'Charge accounts')
+  add(can(r, 'viewReports'), 'Back office', 'channels', 'Delivery apps')
+  add(can(r, 'editPrices'), 'Back office', 'promos', 'Promos')
+  add(can(r, 'editPrices') || can(r, 'markSoldOut'), 'Back office', 'menu', 'Menu')
+  add(can(r, 'editStock'), 'Back office', 'inventory', 'Inventory')
+  add(can(r, 'manageSetup'), 'Admin', 'setup', 'Setup')
+  add(can(r, 'manageSetup'), 'Admin', 'settings', 'Settings')
+  const groups = [...new Set(tabs.map((t) => t.group))]
   const current = tabs.some((t) => t.id === tab) ? tab : tabs[0]?.id
 
   return (
@@ -93,14 +100,20 @@ export default function App() {
             <button onClick={logout}>Sign out</button>
           </div>
         </div>
-        <nav aria-label="Main">
-          {tabs.map((t) => (
-            <button key={t.id} aria-current={t.id === current ? 'page' : undefined} onClick={() => setTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
-        </nav>
       </header>
+      <div className="layout">
+      <nav aria-label="Main" className="side">
+        {groups.map((g) => (
+          <section key={g} aria-label={g}>
+            <h3>{g}</h3>
+            {tabs.filter((t) => t.group === g).map((t) => (
+              <button key={t.id} aria-current={t.id === current ? 'page' : undefined} onClick={() => setTab(t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </section>
+        ))}
+      </nav>
       <main className={current === 'order' || current === 'training' ? 'wide' : undefined}>
         {!current && <p>Nothing here for your role yet.</p>}
         {current === 'shift' && <Shift />}
@@ -122,6 +135,7 @@ export default function App() {
         {current === 'setup' && <Setup />}
         {current === 'settings' && <Settings />}
       </main>
+      </div>
       <footer><small>{DEMO_FOOTER}</small></footer>
     </>
   )

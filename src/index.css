@@ -11,7 +11,7 @@ input, select { font-size: 1rem; padding: 0.45rem; min-height: 40px; box-sizing:
 }
 main.wide { max-width: none; }
 
-/* App shell: brand + user on top, one scrollable row of tabs below. */
+/* App shell: brand + user on top. */
 .shell { background: #fff; border-bottom: 1px solid var(--line); color: var(--ink); }
 .topbar { display: flex; align-items: center; gap: 1rem; padding: 0.5rem 1rem; }
 .brand { font-size: 0.875rem; letter-spacing: 0.08em; }
@@ -26,13 +26,29 @@ main.wide { max-width: none; }
 .shell button:hover { background: var(--surface); }
 .shell button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .shell button.warn { border-color: var(--danger); background: var(--danger-tint); color: var(--danger); font-weight: 600; }
-.shell nav { display: flex; overflow-x: auto; padding: 0 0.5rem; scrollbar-width: thin; }
-.shell nav button {
-  flex: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none;
-  min-height: 48px; padding: 0 0.875rem; color: var(--muted); font-weight: 500; white-space: nowrap;
+/* Left sidebar with grouped tabs; collapses to one scrollable row on phones. */
+.layout { display: grid; grid-template-columns: 13rem minmax(0, 1fr); align-items: start; }
+.side {
+  position: sticky; top: 0; max-height: 100vh; overflow-y: auto; box-sizing: border-box;
+  background: #fff; border-right: 1px solid var(--line); padding: 0.5rem 0 1rem; align-self: stretch;
 }
-.shell nav button:hover { background: none; color: var(--ink); }
-.shell nav button[aria-current='page'] { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+.side h3 { margin: 1rem 1rem 0.25rem; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.side button {
+  display: block; width: 100%; text-align: left; font: inherit; font-size: 0.9375rem; cursor: pointer;
+  border: 0; border-left: 3px solid transparent; border-radius: 0; background: none;
+  min-height: 44px; padding: 0 1rem; color: var(--ink); font-weight: 500;
+}
+.side button:hover { background: var(--surface); }
+.side button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.side button[aria-current='page'] { color: var(--primary); background: var(--primary-tint); border-left-color: var(--primary); font-weight: 600; }
+@media (max-width: 700px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { position: static; max-height: none; display: flex; overflow-x: auto; padding: 0; border-right: 0; border-bottom: 1px solid var(--line); }
+  .side section { display: flex; }
+  .side h3 { display: none; }
+  .side button { width: auto; white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; }
+  .side button[aria-current='page'] { border-bottom-color: var(--primary); }
+}
 
 .card { border: 1px solid #ccc; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; }
 .card ul { padding-left: 1.1rem; display: grid; gap: 0.4rem; }
